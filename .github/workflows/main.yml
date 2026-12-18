@@ -1,0 +1,57 @@
+name: DJ STATIC veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/configure-pages@v5
+        id: pages
+
+      - name: Website prüfen und Adresse setzen
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          cd DJ_STATIC_Website_Startseite/public
+          node --check app.js
+          node --check config.js
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          index = Path("index.html").read_text(encoding="utf-8")
+          match = re.search(r'<link rel="canonical" href="([^"]+)">', index)
+          if not match:
+              raise SystemExit("Die Startseitenadresse fehlt in index.html.")
+          new_url = os.environ["PAGES_URL"].rstrip("/") + "/"
+          if not new_url.startswith("https://"):
+              raise SystemExit("GitHub Pages hat keine HTTPS-Adresse geliefert.")
+          for name in ("index.html", "sitemap.xml", "404.html"):
+              path = Path(name)
+              path.write_text(
+                  path.read_text(encoding="utf-8").replace(match[1], new_url),
+                  encoding="utf-8",
+              )
+          PY
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: DJ_STATIC_Website_Startseite/public
+
+      - uses: actions/deploy-pages@v4
+        id: deployment
