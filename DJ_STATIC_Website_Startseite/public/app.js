@@ -162,7 +162,7 @@ const form = q('#booking-form');
 if (form) {
   const submit = q('#send-request');
   if (useFormSubmit) {
-    form.action = 'https://formsubmit.co/' + encodeURIComponent(bookingEmail);
+    form.action = 'https://formsubmit.co/' + encodeURIComponent(bookingEmail).replace('%40', '@');
     const next = q('#booking-next');
     next.value = new URL('danke.html', window.location.href).href;
     next.disabled = false;
